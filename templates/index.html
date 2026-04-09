@@ -13,15 +13,15 @@
       --panel:     #080d08;
       --border:    #1a2a1a;
       --border2:   #253525;
-      --green:     #4caf50;
+      --green:     #5dd45d;
       --green-dim: #2a4a2a;
-      --amber:     #c8a84b;
-      --text:      #8ab88a;
-      --text-dim:  #3d5c3d;
-      --red:       #cc2200;
+      --amber:     #e0bf60;
+      --text:      #c8e8c8;
+      --text-dim:  #6a8a6a;
+      --red:       #ff3a1a;
       --red-dim:   #3a0800;
-      --orange:    #cc6600;
-      --yellow:    #b8a000;
+      --orange:    #f07020;
+      --yellow:    #d4b800;
       --scan:      rgba(0,0,0,0.07);
     }
 
@@ -74,8 +74,8 @@
     }
 
     .hdr-left { display: flex; flex-direction: column; gap: 2px; }
-    .hdr-unit { font-size: 0.6rem; letter-spacing: 0.3em; color: var(--text-dim); text-transform: uppercase; }
-    .hdr-title { font-size: 1rem; letter-spacing: 0.2em; color: var(--amber); text-transform: uppercase; }
+    .hdr-unit { font-size: 0.7rem; letter-spacing: 0.3em; color: var(--text-dim); text-transform: uppercase; }
+    .hdr-title { font-size: 1.1rem; letter-spacing: 0.2em; color: var(--amber); text-transform: uppercase; }
 
     .hdr-center { text-align: center; }
 
@@ -98,15 +98,15 @@
     .hdr-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 
     #clock {
-      font-size: 1.4rem;
+      font-size: 1.6rem;
       letter-spacing: 0.15em;
       color: var(--green);
-      text-shadow: 0 0 8px rgba(76,175,80,0.5);
+      text-shadow: 0 0 10px rgba(93,212,93,0.6);
     }
 
     .status-row {
       display: flex; align-items: center; gap: 6px;
-      font-size: 0.6rem; color: var(--text-dim); letter-spacing: 0.15em;
+      font-size: 0.7rem; color: var(--text-dim); letter-spacing: 0.15em;
     }
 
     #status-dot {
@@ -158,8 +158,8 @@
 
     .col-header {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 7px 14px;
-      font-size: 0.65rem; letter-spacing: 0.25em; text-transform: uppercase;
+      padding: 9px 14px;
+      font-size: 0.78rem; letter-spacing: 0.25em; text-transform: uppercase;
       flex-shrink: 0; border-bottom: 1px solid;
     }
 
@@ -169,19 +169,19 @@
     .col-header-left { display: flex; align-items: center; gap: 10px; }
 
     .count-badge {
-      background: rgba(76,175,80,0.12);
-      border: 1px solid rgba(76,175,80,0.2);
+      background: rgba(93,212,93,0.12);
+      border: 1px solid rgba(93,212,93,0.25);
       color: var(--green);
-      padding: 0px 7px; font-size: 0.6rem; letter-spacing: 0.1em;
+      padding: 1px 9px; font-size: 0.72rem; letter-spacing: 0.1em;
     }
     #col-irrelevant .count-badge {
-      background: rgba(255,255,255,0.04);
+      background: rgba(255,255,255,0.05);
       border-color: var(--border); color: var(--text-dim);
     }
 
     .col-header button {
       background: none; border: 1px solid var(--border2);
-      color: var(--text-dim); font-size: 0.55rem; padding: 2px 8px;
+      color: var(--text-dim); font-size: 0.65rem; padding: 2px 10px;
       cursor: pointer; font-family: inherit; letter-spacing: 0.15em; text-transform: uppercase;
       transition: all 0.15s;
     }
@@ -213,7 +213,7 @@
 
     .prio-label {
       position: absolute; top: 6px; right: 8px;
-      font-size: 0.55rem; letter-spacing: 0.2em; padding: 1px 5px; text-transform: uppercase;
+      font-size: 0.65rem; letter-spacing: 0.2em; padding: 1px 6px; text-transform: uppercase;
     }
     .prio-label.flash    { color: var(--red);    border: 1px solid var(--red);    animation: blink 1s step-end infinite; }
     .prio-label.urgent   { color: var(--orange); border: 1px solid var(--orange); }
@@ -221,22 +221,22 @@
     .prio-label.routine  { color: var(--green);  border: 1px solid var(--green-dim); }
     @keyframes blink { 50%{opacity:0} }
 
-    .msg-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; font-size: 0.6rem; }
+    .msg-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 0.72rem; }
     .msg-sender { color: var(--amber); letter-spacing: 0.1em; text-transform: uppercase; }
     .msg-time   { color: var(--text-dim); }
 
     .msg-body {
-      font-size: 0.78rem; color: #9dc89d;
-      line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+      font-size: 0.95rem; color: #d8f0d8;
+      line-height: 1.55; white-space: pre-wrap; word-break: break-word;
     }
-    .msg.irrelevant .msg-body { color: var(--text-dim); }
+    .msg.irrelevant .msg-body { color: #7a9a7a; }
 
-    .keywords { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .keywords { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
     .kw-badge {
-      background: rgba(200,168,75,0.1);
-      border: 1px solid rgba(200,168,75,0.3);
+      background: rgba(224,191,96,0.12);
+      border: 1px solid rgba(224,191,96,0.4);
       color: var(--amber);
-      font-size: 0.55rem; padding: 1px 6px; letter-spacing: 0.1em; text-transform: uppercase;
+      font-size: 0.65rem; padding: 2px 7px; letter-spacing: 0.1em; text-transform: uppercase;
     }
 
     .msg.new-flash      { animation: flash-in 0.6s ease; }
@@ -253,8 +253,8 @@
     }
 
     .empty-hint {
-      color: var(--text-dim); font-size: 0.65rem;
-      text-align: center; margin-top: 40px; letter-spacing: 0.2em; opacity: 0.5;
+      color: var(--text-dim); font-size: 0.75rem;
+      text-align: center; margin-top: 40px; letter-spacing: 0.2em; opacity: 0.6;
     }
     .empty-hint::before { content: '// '; }
     .empty-hint::after  { content: ' //'; }
