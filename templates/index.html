@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOF TOC Signal Monitor</title>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0d0d0d;
+      color: #e0e0e0;
+      font-family: 'Courier New', monospace;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 20px;
+      background: #111;
+      border-bottom: 1px solid #222;
+      flex-shrink: 0;
+    }
+
+    header h1 {
+      font-size: 1rem;
+      letter-spacing: 0.15em;
+      color: #ccc;
+      text-transform: uppercase;
+    }
+
+    #status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #555;
+      display: inline-block;
+      margin-right: 6px;
+      transition: background 0.3s;
+    }
+    #status-dot.live { background: #00e676; box-shadow: 0 0 6px #00e676; }
+    #status-dot.error { background: #f44336; box-shadow: 0 0 6px #f44336; }
+
+    #status-label { font-size: 0.75rem; color: #888; }
+
+    .columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      flex: 1;
+      overflow: hidden;
+      gap: 0;
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-right: 1px solid #1e1e1e;
+    }
+    .column:last-child { border-right: none; }
+
+    .col-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px;
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      font-weight: bold;
+      flex-shrink: 0;
+      border-bottom: 1px solid #1e1e1e;
+    }
+
+    #col-relevant .col-header {
+      background: #1a0000;
+      color: #ff5252;
+      border-bottom-color: #3a0000;
+    }
+
+    #col-irrelevant .col-header {
+      background: #111;
+      color: #555;
+    }
+
+    .col-header .count {
+      background: rgba(255,255,255,0.08);
+      padding: 1px 8px;
+      border-radius: 10px;
+      font-size: 0.65rem;
+    }
+
+    .col-header button {
+      background: none;
+      border: 1px solid #333;
+      color: #555;
+      font-size: 0.65rem;
+      padding: 2px 8px;
+      border-radius: 3px;
+      cursor: pointer;
+      font-family: inherit;
+      letter-spacing: 0.1em;
+    }
+    .col-header button:hover { border-color: #666; color: #aaa; }
+
+    .message-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .message-list::-webkit-scrollbar { width: 4px; }
+    .message-list::-webkit-scrollbar-track { background: transparent; }
+    .message-list::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+    .msg {
+      background: #161616;
+      border-radius: 4px;
+      padding: 8px 10px;
+      border-left: 3px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .msg:hover { background: #1e1e1e; }
+
+    .msg.relevant { border-left-color: #f44336; }
+    .msg.irrelevant { border-left-color: #333; }
+
+    .msg.new-flash {
+      animation: flash-in 0.4s ease;
+    }
+
+    @keyframes flash-in {
+      from { background: #2a1010; }
+      to { background: #161616; }
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+      font-size: 0.65rem;
+      color: #666;
+    }
+
+    .msg-sender { color: #aaa; font-weight: bold; }
+    .msg-time { color: #555; }
+
+    .msg-body {
+      font-size: 0.8rem;
+      color: #ccc;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .keywords {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 5px;
+    }
+
+    .kw-badge {
+      background: #3a0000;
+      color: #ff7070;
+      font-size: 0.6rem;
+      padding: 1px 6px;
+      border-radius: 3px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .empty-hint {
+      color: #333;
+      font-size: 0.75rem;
+      text-align: center;
+      margin-top: 40px;
+      letter-spacing: 0.1em;
+    }
+
+    #error-banner {
+      display: none;
+      background: #1a0000;
+      border: 1px solid #5a0000;
+      color: #ff5252;
+      font-size: 0.75rem;
+      padding: 8px 16px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>SOF TOC &mdash; Signal Monitor</h1>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <span id="status-dot"></span>
+    <span id="status-label">Connecting...</span>
+  </div>
+</header>
+
+<div id="error-banner"></div>
+
+<div class="columns">
+  <div class="column" id="col-relevant">
+    <div class="col-header">
+      <span>Relevant <span class="count" id="count-relevant">0</span></span>
+      <button onclick="clearColumn('relevant')">Clear</button>
+    </div>
+    <div class="message-list" id="list-relevant">
+      <div class="empty-hint">No relevant messages yet</div>
+    </div>
+  </div>
+
+  <div class="column" id="col-irrelevant">
+    <div class="col-header">
+      <span>Irrelevant <span class="count" id="count-irrelevant">0</span></span>
+      <button onclick="clearColumn('irrelevant')">Clear</button>
+    </div>
+    <div class="message-list" id="list-irrelevant">
+      <div class="empty-hint">No messages yet</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const counts = { relevant: 0, irrelevant: 0 };
+  const alertSound = new Audio("data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAA..."); // placeholder
+
+  function setStatus(live, label) {
+    const dot = document.getElementById('status-dot');
+    dot.className = live ? 'live' : 'error';
+    document.getElementById('status-label').textContent = label;
+  }
+
+  function showError(msg) {
+    const banner = document.getElementById('error-banner');
+    if (msg) {
+      banner.textContent = '⚠ ' + msg;
+      banner.style.display = 'block';
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+
+  function renderMessage(msg, animate) {
+    const cat = msg.category;
+    const list = document.getElementById('list-' + cat);
+
+    // Remove empty hint
+    const hint = list.querySelector('.empty-hint');
+    if (hint) hint.remove();
+
+    const el = document.createElement('div');
+    el.className = 'msg ' + cat + (animate ? ' new-flash' : '');
+    el.dataset.rowid = msg.rowid;
+
+    const keywords = (msg.matched_keywords || []);
+    const kwHtml = keywords.length
+      ? `<div class="keywords">${keywords.map(k => `<span class="kw-badge">${k}</span>`).join('')}</div>`
+      : '';
+
+    el.innerHTML = `
+      <div class="msg-meta">
+        <span class="msg-sender">${escHtml(msg.sender || 'Unknown')}</span>
+        <span class="msg-time">${escHtml(msg.timestamp || '')}</span>
+      </div>
+      <div class="msg-body">${escHtml(msg.body || '')}</div>
+      ${kwHtml}
+    `;
+
+    // Prepend to keep newest at top
+    list.insertBefore(el, list.firstChild);
+
+    counts[cat]++;
+    document.getElementById('count-' + cat).textContent = counts[cat];
+  }
+
+  function clearColumn(cat) {
+    const list = document.getElementById('list-' + cat);
+    list.innerHTML = `<div class="empty-hint">No messages</div>`;
+    counts[cat] = 0;
+    document.getElementById('count-' + cat).textContent = 0;
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // Load history on page open
+  fetch('/messages')
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) showError(data.error);
+      (data.messages || []).forEach(m => renderMessage(m, false));
+    })
+    .catch(e => showError('Cannot reach server: ' + e.message));
+
+  // Live updates via Socket.IO
+  const socket = io();
+
+  socket.on('connect', () => setStatus(true, 'Live'));
+  socket.on('disconnect', () => setStatus(false, 'Disconnected'));
+
+  socket.on('new_message', (msg) => {
+    renderMessage(msg, true);
+    if (msg.category === 'relevant') {
+      // Browser notification
+      if (Notification.permission === 'granted') {
+        new Notification('TOC: Relevant message', {
+          body: `${msg.sender}: ${msg.body.slice(0, 80)}`,
+          silent: false,
+        });
+      }
+    }
+  });
+
+  socket.on('monitor_error', (data) => {
+    showError(data.error);
+    setStatus(false, 'Error');
+  });
+
+  // Request notification permission
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "poll_interval_seconds": 3,
+  "relevant_keywords": [
+    "CASEVAC", "MEDEVAC", "TIC", "CONTACT", "SITREP", "SPOTREP",
+    "FLASH", "URGENT", "PRIORITY", "KIA", "WIA", "EXFIL", "INFIL",
+    "LZ", "HLZ", "RTB", "OPORD", "FRAGO", "GRID", "CALLSIGN",
+    "KONTAKT", "SÅRET", "DRÆBT", "EVAKUERING", "RAPPORT",
+    "SITUATION", "KOORDINATER", "ILDSTØTTE", "TILBAGETRÆKNING",
+    "ANGREB", "FORSVAR", "MELDEPLIGT", "SKUDVEKSLING"
+  ],
+  "urgency_prefixes": ["FLASH", "URGENT", "PRIORITY", "IMMEDIATE", "HASTER", "KRITISK"],
+  "all_caps_threshold": 5
+}
