@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOF TOC // SIGNAL MONITOR</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+    :root {
+      --bg:        #050905;
+      --panel:     #080d08;
+      --border:    #1a2a1a;
+      --border2:   #253525;
+      --green:     #5dd45d;
+      --green-dim: #2a4a2a;
+      --amber:     #e0bf60;
+      --amber-dim: #5a4a1a;
+      --text:      #c8e8c8;
+      --text-dim:  #6a8a6a;
+      --red:       #ff3a1a;
+      --red-dim:   #3a0800;
+      --orange:    #f07020;
+      --yellow:    #d4b800;
+      --scan:      rgba(0,0,0,0.07);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Share Tech Mono', 'Courier New', monospace;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Scanline overlay */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 3px,
+        var(--scan) 3px,
+        var(--scan) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* Classification banner */
+    .classbar {
+      background: #1a1400;
+      border-bottom: 1px solid #3a2e00;
+      color: var(--amber);
+      font-size: 0.6rem;
+      letter-spacing: 0.25em;
+      text-align: center;
+      padding: 3px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    /* Main header */
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 8px 20px;
+      background: #060c06;
+      border-bottom: 1px solid var(--border2);
+      flex-shrink: 0;
+      gap: 12px;
+    }
+
+    .hdr-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .hdr-unit {
+      font-size: 0.7rem;
+      letter-spacing: 0.3em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .hdr-title {
+      font-size: 1.1rem;
+      letter-spacing: 0.2em;
+      color: var(--amber);
+      text-transform: uppercase;
+    }
+
+    .hdr-center {
+      text-align: center;
+    }
+
+    /* Tactical emblem */
+    .emblem {
+      width: 52px;
+      height: 52px;
+      border: 2px solid var(--border2);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      margin: 0 auto;
+    }
+    .emblem::before {
+      content: '';
+      position: absolute;
+      inset: 4px;
+      border: 1px solid var(--green-dim);
+      border-radius: 50%;
+    }
+    .emblem-inner {
+      font-size: 0.55rem;
+      letter-spacing: 0.1em;
+      color: var(--text-dim);
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    .hdr-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    #clock {
+      font-size: 1.6rem;
+      letter-spacing: 0.15em;
+      color: var(--green);
+      text-shadow: 0 0 10px rgba(93,212,93,0.6);
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      letter-spacing: 0.15em;
+    }
+
+    #status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.5; }
+    }
+    #status-dot.error { background: var(--red); box-shadow: 0 0 6px var(--red); animation: none; }
+    #status-dot.paused { background: var(--amber); box-shadow: 0 0 6px var(--amber); animation: none; }
+
+    /* Demo badge */
+    .demo-badge {
+      background: var(--amber);
+      color: #000;
+      font-size: 0.55rem;
+      font-weight: bold;
+      padding: 1px 7px;
+      letter-spacing: 0.2em;
+    }
+
+    /* Column layout */
+    .columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      flex: 1;
+      overflow: hidden;
+      gap: 0;
+      padding: 10px;
+      gap: 10px;
+      background: var(--bg);
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      position: relative;
+    }
+
+    /* Corner brackets */
+    .column::before, .column::after {
+      content: '';
+      position: absolute;
+      width: 12px; height: 12px;
+      z-index: 1;
+    }
+    .column::before {
+      top: -1px; left: -1px;
+      border-top: 2px solid var(--border2);
+      border-left: 2px solid var(--border2);
+    }
+    .column::after {
+      bottom: -1px; right: -1px;
+      border-bottom: 2px solid var(--border2);
+      border-right: 2px solid var(--border2);
+    }
+
+    #col-relevant   { background: #060c06; border-color: #1a2e1a; }
+    #col-irrelevant { background: #060906; border-color: var(--border); }
+
+    .col-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      font-size: 0.78rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      flex-shrink: 0;
+      border-bottom: 1px solid;
+    }
+
+    #col-relevant .col-header {
+      background: #0a120a;
+      color: var(--green);
+      border-bottom-color: #1a3a1a;
+    }
+
+    #col-irrelevant .col-header {
+      background: #080c08;
+      color: var(--text-dim);
+      border-bottom-color: var(--border);
+    }
+
+    .col-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .count-badge {
+      background: rgba(93,212,93,0.12);
+      border: 1px solid rgba(93,212,93,0.25);
+      color: var(--green);
+      padding: 1px 9px;
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+    }
+
+    #col-irrelevant .count-badge {
+      background: rgba(255,255,255,0.05);
+      border-color: var(--border);
+      color: var(--text-dim);
+    }
+
+    .col-header button {
+      background: none;
+      border: 1px solid var(--border2);
+      color: var(--text-dim);
+      font-size: 0.65rem;
+      padding: 2px 8px;
+      cursor: pointer;
+      font-family: inherit;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      transition: all 0.15s;
+    }
+    .col-header button:hover {
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    /* Message list */
+    .message-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .message-list::-webkit-scrollbar { width: 3px; }
+    .message-list::-webkit-scrollbar-track { background: transparent; }
+    .message-list::-webkit-scrollbar-thumb { background: var(--border2); }
+
+    /* Message cards */
+    .msg {
+      background: #0a0f0a;
+      border: 1px solid var(--border);
+      padding: 7px 10px 8px;
+      border-left: 3px solid var(--border);
+      transition: background 0.15s;
+      position: relative;
+    }
+    .msg:hover { background: #0d140d; }
+
+    .msg.prio-flash   { border-left-color: var(--red);    background: #0d0800; }
+    .msg.prio-urgent  { border-left-color: var(--orange); }
+    .msg.prio-priority{ border-left-color: var(--yellow); }
+    .msg.prio-routine { border-left-color: var(--green);  }
+    .msg.irrelevant   { border-left-color: var(--border); background: #080c08; }
+
+    /* Priority label top-right */
+    .prio-label {
+      position: absolute;
+      top: 6px; right: 8px;
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      padding: 1px 6px;
+      text-transform: uppercase;
+    }
+    .prio-label.flash    { color: var(--red);    border: 1px solid var(--red);    animation: blink 1s step-end infinite; }
+    .prio-label.urgent   { color: var(--orange); border: 1px solid var(--orange); }
+    .prio-label.priority { color: var(--yellow); border: 1px solid var(--yellow); }
+    .prio-label.routine  { color: var(--green);  border: 1px solid var(--green-dim); }
+
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+      font-size: 0.72rem;
+    }
+    .msg-sender {
+      color: var(--amber);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .msg-time { color: var(--text-dim); }
+
+    .msg-body {
+      font-size: 0.95rem;
+      color: #d8f0d8;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.irrelevant .msg-body { color: #7a9a7a; }
+
+    .keywords {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 7px;
+    }
+    .kw-badge {
+      background: rgba(224,191,96,0.12);
+      border: 1px solid rgba(224,191,96,0.4);
+      color: var(--amber);
+      font-size: 0.65rem;
+      padding: 2px 7px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* Animations */
+    .msg.flash-in {
+      animation: flash-in 0.6s ease;
+    }
+    @keyframes flash-in {
+      0%   { background: #1a2e0a; transform: translateX(-6px); opacity: 0; }
+      60%  { transform: translateX(1px); }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+    .msg.flash-in.prio-flash {
+      animation: flash-in-alert 0.6s ease;
+    }
+    @keyframes flash-in-alert {
+      0%   { background: #3a1000; transform: translateX(-6px); opacity: 0; }
+      60%  { transform: translateX(1px); }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+    .msg.flash-in-grey {
+      animation: fade-in-grey 0.4s ease;
+    }
+    @keyframes fade-in-grey {
+      from { opacity: 0; transform: translateX(-3px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .empty-hint {
+      color: var(--text-dim);
+      font-size: 0.65rem;
+      text-align: center;
+      margin-top: 40px;
+      letter-spacing: 0.2em;
+      opacity: 0.5;
+    }
+    .empty-hint::before { content: '// '; }
+    .empty-hint::after  { content: ' //'; }
+
+    /* Demo controls */
+    #demo-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 16px;
+      background: #040804;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .ctrl-label {
+      font-size: 0.55rem;
+      color: var(--text-dim);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      border-right: 1px solid var(--border2);
+      padding-right: 10px;
+    }
+
+    #demo-controls button {
+      background: none;
+      border: 1px solid var(--border2);
+      color: var(--text-dim);
+      font-size: 0.6rem;
+      padding: 3px 12px;
+      cursor: pointer;
+      font-family: inherit;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      transition: all 0.15s;
+    }
+    #demo-controls button:hover {
+      border-color: var(--green);
+      color: var(--green);
+    }
+    #demo-controls button.active {
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+    #demo-controls button.inject-rel {
+      border-color: #1a3a1a;
+      color: var(--green);
+    }
+    #demo-controls button.inject-rel:hover {
+      background: rgba(76,175,80,0.08);
+    }
+
+    .ctrl-right {
+      margin-left: auto;
+      font-size: 0.55rem;
+      color: var(--text-dim);
+      letter-spacing: 0.15em;
+    }
+
+    /* Bottom classbar */
+    .classbar-bottom {
+      background: #1a1400;
+      border-top: 1px solid #3a2e00;
+      color: var(--amber);
+      font-size: 0.55rem;
+      letter-spacing: 0.25em;
+      text-align: center;
+      padding: 2px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+
+<div class="classbar">IKKE KLASSIFICERET &nbsp;//&nbsp; KUN TIL TJENESTEBRUG &nbsp;//&nbsp; DEMO</div>
+
+<header>
+  <div class="hdr-left">
+    <div class="hdr-unit">Specialoperationsstyrker</div>
+    <div class="hdr-title">TOC Signal Overvågning</div>
+    <div style="margin-top:4px;"><span class="demo-badge">DEMO</span></div>
+  </div>
+
+  <div class="hdr-center">
+    <div class="emblem">
+      <div class="emblem-inner">SOF<br>TOC</div>
+    </div>
+  </div>
+
+  <div class="hdr-right">
+    <div id="clock">00:00:00</div>
+    <div class="status-row">
+      <span id="status-dot"></span>
+      <span id="status-label">OVERVÅGER</span>
+    </div>
+    <div class="status-row" style="margin-top:2px;">
+      <span>SYS&nbsp;</span>
+      <span style="color:var(--green)">NORMAL</span>
+    </div>
+  </div>
+</header>
+
+<div class="columns">
+
+  <div class="column" id="col-relevant">
+    <div class="col-header">
+      <div class="col-header-left">
+        <span>Aktionabel Trafik</span>
+        <span class="count-badge" id="count-relevant">0</span>
+      </div>
+      <button onclick="clearColumn('relevant')">RYD</button>
+    </div>
+    <div class="message-list" id="list-relevant">
+      <div class="empty-hint" id="hint-relevant">Afventer trafik</div>
+    </div>
+  </div>
+
+  <div class="column" id="col-irrelevant">
+    <div class="col-header">
+      <div class="col-header-left">
+        <span>Rutine Trafik</span>
+        <span class="count-badge" id="count-irrelevant">0</span>
+      </div>
+      <button onclick="clearColumn('irrelevant')">RYD</button>
+    </div>
+    <div class="message-list" id="list-irrelevant">
+      <div class="empty-hint" id="hint-irrelevant">Afventer trafik</div>
+    </div>
+  </div>
+
+</div>
+
+<div id="demo-controls">
+  <span class="ctrl-label">Demo styring</span>
+  <button id="btn-pause" onclick="togglePause()">&#9646;&#9646; Pause</button>
+  <button class="inject-rel" onclick="injectMessage(true)">&#9650; Aktionabel</button>
+  <button onclick="injectMessage(false)">&#9651; Rutine</button>
+  <span class="ctrl-right" id="msg-counter">BESKEDER MODTAGET: 0</span>
+</div>
+
+<div class="classbar-bottom">IKKE KLASSIFICERET &nbsp;//&nbsp; KUN TIL TJENESTEBRUG</div>
+
+<script>
+  const RELEVANT_MESSAGES = [
+    { sender: "ALPHA-1 FAKTISK",  body: "KONTAKT! Fjendens ild fra bygning nord for grid 38SMB 4521 7832. 3x infanteri. Anmoder om ILDSTØTTE.", keywords: ["KONTAKT", "GRID", "ILDSTØTTE"],     prio: "urgent"   },
+    { sender: "BRAVO-2",          body: "CASEVAC påkrævet. 1x SÅRET, skudsår i venstre ben. Grid 38SMB 4430 7900. LZ er markeret.",            keywords: ["CASEVAC", "SÅRET", "GRID", "LZ"],   prio: "urgent"   },
+    { sender: "TOC-6",            body: "FLASH SITUATIONSRAPPORT: SKUDVEKSLING igangværende ved OP VIKING. 2x fjende DRÆBT bekræftet. Egne styrker holder.",  keywords: ["FLASH", "SITREP", "SKUDVEKSLING", "DRÆBT"], prio: "flash" },
+    { sender: "CHARLIE-3",        body: "HASTER: EXFIL-rute BRAVO kompromitteret. Anbefaler alternativ via grid 38SMB 4600 7750.",             keywords: ["HASTER", "EXFIL", "GRID"],          prio: "urgent"   },
+    { sender: "OVERWATCH-1",      body: "SPOTREP: 6x bevæbnede personer bevæger sig sydpå ad MSR HAMMER. Grid 38SMB 4512 7801. Våben synlige.", keywords: ["SPOTREP", "GRID"],                  prio: "priority" },
+    { sender: "ALPHA-1 FAKTISK",  body: "MEDEVAC påkrævet. 2x SÅRET. Én kritisk. RTB er ikke mulig. Behøver HLZ koordinater.",                keywords: ["MEDEVAC", "SÅRET", "RTB", "HLZ"],   prio: "urgent"   },
+    { sender: "KOMMANDO",         body: "FRAGO 3 er udsendt. ANGREB på mål ECHO udskydes 30 minutter. Alle enheder bekræfter modtagelse.",     keywords: ["FRAGO", "ANGREB"],                  prio: "priority" },
+    { sender: "BRAVO-2",          body: "MELDEPLIGT: SKUDVEKSLING ved checkpoint 4. 2x fanger taget. Afventer OPORD fra TOC.",                keywords: ["MELDEPLIGT", "SKUDVEKSLING", "OPORD"], prio: "priority" },
+    { sender: "TOC-6",            body: "INFIL standset. Fjendeaktivitet opdaget på planlagt rute. Afventer opdateret CALLSIGN-godkendelse.",   keywords: ["INFIL", "CALLSIGN"],                prio: "priority" },
+    { sender: "DELTA-4",          body: "KRITISK: FORSVAR af OP NORSE er brudt. TILBAGETRÆKNING er i gang. Send QRF omgående.",                keywords: ["KRITISK", "FORSVAR", "TILBAGETRÆKNING"], prio: "flash" },
+  ];
+
+  const IRRELEVANT_MESSAGES = [
+    { sender: "BRAVO-2",    body: "Hvornår er næste frokostpause? Er ret sulten 😅" },
+    { sender: "CHARLIE-3",  body: "Nogen der har set mine handsker? Tror jeg glemte dem i køretøjet." },
+    { sender: "ALPHA-1",    body: "ok" },
+    { sender: "NIELSEN",    body: "Er kaffen lavet? Spørger for en ven" },
+    { sender: "HQ ADMIN",   body: "Påmindelse: uniformsinspeksion mandag kl. 0800. Alle enheder møder op." },
+    { sender: "BRAVO-2",    body: "lol den her radio er helt ude 😂" },
+    { sender: "PETERSEN",   body: "Hvem har taget min sandwich fra køleskabet?? Seriøst folk" },
+    { sender: "CHARLIE-3",  body: "Vi ses ved basen kl. 18. Kommer du?" },
+    { sender: "ALPHA-1",    body: "👍" },
+    { sender: "LOGISTIK",   body: "Genforsyning ankommer torsdag. Liste over mangler sendes separat." },
+    { sender: "NIELSEN",    body: "Ser nogen kampen i aften?" },
+    { sender: "TOC ADMIN",  body: "Husk at udfylde kørejournal inden I afleverer køretøjerne." },
+  ];
+
+  const counts = { relevant: 0, irrelevant: 0 };
+  let totalRx = 0;
+  let paused = false;
+  let relevantIdx = 0;
+  let irrelevantIdx = 0;
+
+  // Live clock
+  function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    const s = String(now.getSeconds()).padStart(2,'0');
+    document.getElementById('clock').textContent = `${h}:${m}:${s}`;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  function nowStr() {
+    const now = new Date();
+    return String(now.getHours()).padStart(2,'0') + ':'
+      + String(now.getMinutes()).padStart(2,'0') + ':'
+      + String(now.getSeconds()).padStart(2,'0') + 'L';
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function renderMessage(cat, sender, body, keywords, prio, animate) {
+    const list = document.getElementById('list-' + cat);
+
+    const hint = document.getElementById('hint-' + cat);
+    if (hint) hint.remove();
+
+    const el = document.createElement('div');
+    let prioClass = '';
+    let prioLabel = '';
+
+    if (cat === 'relevant') {
+      prioClass = 'prio-' + (prio || 'routine');
+      const labels = { flash: 'FLASH', urgent: 'HASTER', priority: 'PRIORITET', routine: 'RUTINE' };
+      prioLabel = `<span class="prio-label ${prio || 'routine'}">${labels[prio] || 'ROUTINE'}</span>`;
+    }
+
+    const animClass = cat === 'relevant' ? 'flash-in' : 'flash-in-grey';
+    el.className = ['msg', cat, prioClass, animate ? animClass : ''].filter(Boolean).join(' ');
+
+    const kwHtml = (keywords || []).length
+      ? `<div class="keywords">${keywords.map(k => `<span class="kw-badge">${escHtml(k)}</span>`).join('')}</div>`
+      : '';
+
+    el.innerHTML = `
+      ${prioLabel}
+      <div class="msg-meta">
+        <span class="msg-sender">${escHtml(sender)}</span>
+        <span class="msg-time">${nowStr()}</span>
+      </div>
+      <div class="msg-body">${escHtml(body)}</div>
+      ${kwHtml}
+    `;
+
+    list.insertBefore(el, list.firstChild);
+
+    counts[cat]++;
+    totalRx++;
+    document.getElementById('count-' + cat).textContent = counts[cat];
+    document.getElementById('msg-counter').textContent = 'BESKEDER MODTAGET: ' + totalRx;
+  }
+
+  function injectMessage(relevant) {
+    if (relevant) {
+      const m = RELEVANT_MESSAGES[relevantIdx % RELEVANT_MESSAGES.length];
+      renderMessage('relevant', m.sender, m.body, m.keywords, m.prio, true);
+      relevantIdx++;
+    } else {
+      const m = IRRELEVANT_MESSAGES[irrelevantIdx % IRRELEVANT_MESSAGES.length];
+      renderMessage('irrelevant', m.sender, m.body, [], null, true);
+      irrelevantIdx++;
+    }
+  }
+
+  function clearColumn(cat) {
+    const list = document.getElementById('list-' + cat);
+    list.innerHTML = `<div class="empty-hint" id="hint-${cat}">Kolonne ryddet</div>`;
+    counts[cat] = 0;
+    document.getElementById('count-' + cat).textContent = 0;
+  }
+
+  function togglePause() {
+    paused = !paused;
+    const btn = document.getElementById('btn-pause');
+    btn.textContent = paused ? '▶ Fortsæt' : '⏸ Pause';
+    btn.classList.toggle('active', paused);
+    const dot = document.getElementById('status-dot');
+    dot.className = paused ? 'paused' : '';
+    document.getElementById('status-label').textContent = paused ? 'PAUSET' : 'OVERVÅGER';
+  }
+
+  // Auto-drip schedule
+  const schedule = [
+    [false, 2200], [false, 3100], [true, 1800],
+    [false, 2500], [false, 3400], [false, 2000],
+    [true,  2200], [false, 3000], [true,  1600],
+    [false, 2800], [false, 2100], [true,  2400],
+  ];
+  let schedIdx = 0;
+
+  function drip() {
+    if (!paused) {
+      const [isRelevant, delay] = schedule[schedIdx % schedule.length];
+      injectMessage(isRelevant);
+      schedIdx++;
+      setTimeout(drip, delay);
+    } else {
+      setTimeout(drip, 500);
+    }
+  }
+
+  setTimeout(drip, 800);
+</script>
+</body>
+</html>
